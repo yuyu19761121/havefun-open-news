@@ -1,0 +1,36 @@
+name: Publish news index
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['build_pages.py', '.github/workflows/pages.yml']
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+permissions:
+  contents: read
+concurrency: havefun-pages
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 build_pages.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
