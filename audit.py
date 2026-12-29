@@ -68,6 +68,6 @@ for name in ['llms.txt','llms-full.txt']:
 report=dict(utc=now.isoformat(),sitemap=len(root),invalid=bad,over_limit=len(root)>1000,checked=len(checks),errors=sum(bool(v['errors']) for v in checks.values()),llms=llms)
 save('status.json',report)
 save('news.json',[rows[u] for u in urls])
-page='<!doctype html><html lang="zh-Hant"><meta charset=utf-8><title>趣事新聞健檢</title><style>body{max-width:900px;margin:5% auto;font:17px/1.7 sans-serif;color:#163451}li{margin:1em}</style><h1>趣事新聞健檢</h1><p>新聞地圖 %d 篇 · 已檢查 %d 篇 · 異常 %d 篇</p><ol>'%(len(root),len(checks),report['errors'])
+page='<!doctype html><html lang="zh-Hant"><meta charset=utf-8><title>趣事新聞健檢</title><style>body{max-width:900px;margin:3rem auto;font:17px/1.7 sans-serif;color:#163451}li{margin:1em}</style><h1>趣事新聞健檢</h1><p>新聞地圖 %d 篇 · 已檢查 %d 篇 · 異常 %d 篇</p><ol>'%(len(root),len(checks),report['errors'])
 (out/'index.html').write_text(page+''.join('<li><a href="'+u+'">'+escape(rows[u]['title'])+'</a> '+escape('、'.join(checks[u]['errors']) or '通過')+'</li>' for u in urls if u in checks)+'</ol></html>',encoding='utf8')
 print(json.dumps(report))
