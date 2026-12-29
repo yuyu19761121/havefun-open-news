@@ -48,6 +48,7 @@ jobs:
           (p/(key+'.txt')).write_text(key)
           items={}
           for f in p.rglob('*.html'):
+              if re.fullmatch(r'google[a-f0-9]+[.]html',f.name):continue
               html=re.sub(r'''(href=["']https://havefun\.buzz/archives/\d+/?)(?=["'])''',r'\1?utm_source=github_pages&amp;utm_medium=referral&amp;utm_campaign=havefun_open_news',f.read_text())
               f.write_text(html)
               stable=re.sub(r'20\d\d-\d\d-\d\d[T ]\d\d:\d\d(:\d\d)?','',html)
