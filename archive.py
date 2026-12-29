@@ -49,6 +49,9 @@ if need and __file__ != '<stdin>':
     import subprocess,sys,tempfile
     try:
         subprocess.run([sys.executable,'-m','pip','install','-q','gpt4all==2.8.2','opencc-python-reimplemented==0.1.7'],check=True,timeout=75)
+        import site,importlib
+        site.addsitedir(site.getusersitepackages())
+        importlib.invalidate_caches()
         from gpt4all import GPT4All
         from opencc import OpenCC
         tw=OpenCC('s2twp').convert
@@ -58,7 +61,7 @@ if need and __file__ != '<stdin>':
             subprocess.run(['curl','-fsSL','--max-time','120',url,'-o',folder+'/'+name],check=True)
             llm=GPT4All(name,model_path=folder,allow_download=False,n_threads=4,n_ctx=1536)
             for k in need:
-                if time.monotonic()-start>230:break
+                if time.monotonic()-start>135:break
                 r=rows[k];seed=r.get('summary','')[:480]
                 if not seed:continue
                 src=r['title']+'。'+seed
