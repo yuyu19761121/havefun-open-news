@@ -1,24 +1,29 @@
 # 趣事頭條新聞｜公開新聞索引
 
-[![健檢狀態](https://github.com/yuyu19761121/havefun-open-news/actions/workflows/audit.yml/badge.svg)](https://github.com/yuyu19761121/havefun-open-news/actions/workflows/audit.yml)
+**[開啟分類新聞入口](https://yuyu19761121.github.io/havefun-open-news/)**　·　[原始報導](https://havefun.buzz/)　·　[部署紀錄](https://github.com/yuyu19761121/havefun-open-news/actions/workflows/pages.yml)
 
-[趣事頭條新聞](https://havefun.buzz/) · [最新 48 小時新聞地圖](https://havefun.buzz/sitemap-hourly-news.xml) · [執行紀錄與下載](https://github.com/yuyu19761121/havefun-open-news/actions)
+每 15 分鐘排程重建近 48 小時的公開新聞索引。實際更新時間請看入口頁。標題及分類取自趣事頭條新聞，內容與更正以原文為準。資料會隨時間移出，請勿當作永久歷史檔案。
 
-本專案整理最近 48 小時的公開新聞標題、發布時間與原文網址。內容和更正以原文為準。
+## 公開下載
 
-## 取得資料
+[新聞 JSON](https://yuyu19761121.github.io/havefun-open-news/news.json) · [分類目錄](https://yuyu19761121.github.io/havefun-open-news/categories.json) · [全部 CSV](https://yuyu19761121.github.io/havefun-open-news/news.csv) · [最新 60 篇 RSS](https://yuyu19761121.github.io/havefun-open-news/news.xml)
 
-登入 GitHub 後，在 Actions 選擇最近一次成功的執行紀錄，下載 news-audit。每份報告保存 3 天。
+各分類網頁都提供專屬 RSS 和 JSON。以原文網址作為文章識別碼。台灣時間包含 +08:00 時區。
 
-| 檔案 | 用途 |
-| --- | --- |
-| news.json | 按發布時間排序的新聞索引 |
-| index.html | 在瀏覽器檢視文章與缺漏項目 |
-| checks.json | 按網址查詢檢查時間、分類及缺漏欄位 |
-| status.json | 新聞地圖筆數、異常統計及 AI 文字檔可讀性 |
+## 社群分發來源
 
-每 15 分鐘排程一次，每輪最多抽查 20 篇未檢查稿件，並複查 4 篇異常稿。時間以 UTC 保存。圖片可能在文章發布後補上。檢查結果不代表搜尋引擎已收錄或 AI 已引用。
+下列訂閱檔包含標題、文章識別碼、時間、分類及附有 UTM 的連結。訂閱工具應記錄已發送的文章識別碼，第一次同步先建立基準，避免回送舊稿。訂閱檔不會直接在社群帳號發文。
 
-## 本機使用
+平台 | 文案資料 | 訂閱
+---|---|---
+Threads | [JSON](https://yuyu19761121.github.io/havefun-open-news/threads.json) | [RSS](https://yuyu19761121.github.io/havefun-open-news/threads.xml)
+X | [JSON](https://yuyu19761121.github.io/havefun-open-news/x.json) | [RSS](https://yuyu19761121.github.io/havefun-open-news/x.xml)
+Telegram | [JSON](https://yuyu19761121.github.io/havefun-open-news/telegram.json) | [RSS](https://yuyu19761121.github.io/havefun-open-news/telegram.xml)
+Bluesky | [JSON](https://yuyu19761121.github.io/havefun-open-news/bluesky.json) | [RSS](https://yuyu19761121.github.io/havefun-open-news/bluesky.xml)
+Mastodon | [JSON](https://yuyu19761121.github.io/havefun-open-news/mastodon.json) | [RSS](https://yuyu19761121.github.io/havefun-open-news/mastodon.xml)
 
-使用 Python 3.11 以上版本執行 `python3 audit.py`，結果寫入 output 目錄。程式只讀取公開網頁，不需要 WordPress 憑證，也不會提交網址或發布社群貼文。
+## 健檢
+
+[健檢執行紀錄](https://github.com/yuyu19761121/havefun-open-news/actions/workflows/audit.yml) 中的 news-audit 保存 3 天。下載解壓縮後可用 index.html 查看異常，checks.json 對應文章檢查項目，status.json 列出總數與文字檔檢查。每輪最多抽查 20 篇未檢查稿件，複查 4 篇異常稿。通過健檢不代表搜尋引擎收錄。
+
+使用 Python 3.11 以上版本執行 `python3 build_pages.py` 或 `python3 audit.py`，分別產生 public 或 output 目錄。只讀取公開頁面，不需站台密碼。
