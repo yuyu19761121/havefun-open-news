@@ -39,6 +39,21 @@ jobs:
             git -C history -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Update daily news archive'
             git -C history push origin HEAD:refs/heads/archive
           fi
+      - name: Publish IndexNow proof and attribution
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,hashlib,json,os
+          p=Path('public'); key='e63c5a834b204fdcb43712fd1acfe926'
+          (p/(key+'.txt')).write_text(key)
+          items={}
+          for f in p.rglob('*.html'):
+              html=re.sub(r'''(href=["']https://havefun\.buzz/archives/\d+/?)(?=["'])''',r'\1?utm_source=github_pages&amp;utm_medium=referral&amp;utm_campaign=havefun_open_news',f.read_text())
+              f.write_text(html)
+              stable=re.sub(r'20\d\d-\d\d-\d\d[T ]\d\d:\d\d(:\d\d)?','',html)
+              items[f.relative_to(p).as_posix().removesuffix('index.html')]=hashlib.sha256(stable.encode()).hexdigest()
+          (p/'indexnow.json').write_text(json.dumps(dict(run=os.environ['GITHUB_RUN_ID'],items=items)))
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
@@ -55,3 +70,48 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  indexnow:
+    needs: deploy
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/cache@v4
+        with:
+          path: accepted.json
+          key: pages-indexnow-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: pages-indexnow-v1-
+      - name: Notify changed Pages URLs only
+        run: |
+          python3 -u - <<'PY'
+          import os,json,time,re,urllib.request as http,urllib.error
+          from pathlib import Path
+          host='yuyu19761121.github.io'; root='https://'+host+'/havefun-open-news/'
+          key='e63c5a834b204fdcb43712fd1acfe926'; proof=root+key+'.txt'; run=os.environ['GITHUB_RUN_ID']
+          state=Path('accepted.json'); old=json.loads(state.read_text()) if state.exists() else {}
+          for wait in (0,10,30,60):
+              time.sleep(wait)
+              try:
+                  m=json.load(http.urlopen(root+'indexnow.json?v='+run,timeout=12))
+                  if m['run']==run and http.urlopen(proof,timeout=12).read().decode().strip()==key:break
+              except OSError as err:print(err)
+          else:raise SystemExit('Deployment not visible. Retry next run')
+          current=m['items']; delta=[root+k for k in current if current[k]!=old.get(k)]
+          assert all(re.fullmatch('[A-Za-z0-9_./-]*',k) and '..' not in k for k in current)
+          print('Pages',len(current),'changed',len(delta))
+          if not delta:quit()
+          data=json.dumps(dict(host=host,key=key,keyLocation=proof,urlList=delta)).encode()
+          for wait in (0,15,45):
+              time.sleep(wait)
+              try:
+                  res=http.urlopen(http.Request('https://api.indexnow.org/indexnow',data,{'Content-Type':'application/json; charset=utf-8'}),timeout=15)
+                  print('IndexNow HTTP',res.status,len(delta))
+                  if res.status in (200,202):
+                      state.write_text(json.dumps(current));break
+              except urllib.error.HTTPError as err:
+                  print('HTTP',err.code)
+                  if err.code<500:raise
+              except OSError as err:print(err)
+          else:raise SystemExit('Retry unacknowledged URLs next run')
+          PY
