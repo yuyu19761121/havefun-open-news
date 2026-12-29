@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['build_pages.py', '.github/workflows/pages.yml']
+    paths: ['build_pages.py', 'archive.py', '.github/workflows/pages.yml']
   schedule:
     - cron: '4,19,34,49 * * * *'
 permissions:
@@ -11,13 +11,34 @@ permissions:
 concurrency: havefun-pages
 jobs:
   build:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
       - run: python3 build_pages.py
+      - name: Open independent archive
+        run: |
+          if git ls-remote --exit-code --heads origin archive; then
+            git fetch --depth=1 origin refs/heads/archive
+            git worktree add -b archive history FETCH_HEAD
+          else
+            test "$?" = 2
+            git worktree add --detach history HEAD
+            git -C history switch --orphan archive
+          fi
+      - name: Classify and summarize
+        run: python3 -u archive.py
+      - name: Verify offline replay and preserve history
+        run: |
+          git -C history add -- '*.json'
+          sed 's/^for i in range(0,min(len(need),900),40):/for i in []:/' archive.py | python3
+          git -C history diff --exit-code --stat
+          if ! git -C history diff --cached --quiet; then
+            git -C history -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Update daily news archive'
+            git -C history push origin HEAD:refs/heads/archive
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
