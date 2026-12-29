@@ -46,7 +46,7 @@ def feed(items,slug,label):
     for k,v in [('title','趣事頭條新聞｜'+label),('link',root),('description','最近 48 小時新聞')]:ET.SubElement(ch,k).text=v
     for a in items[:60]:
         it=ET.SubElement(ch,'item')
-        for k,v in [('title',a['title']),('guid',a['url']),('link',a['url']),('pubDate',mail.format_datetime(dt.datetime.fromisoformat(a['date']))),('category',label)]:ET.SubElement(it,k).text=v
+        for k,v in [('title',a['title']),('guid',a.get('id',a['url'])),('link',a['url']),('pubDate',mail.format_datetime(dt.datetime.fromisoformat(a['date']))),('category',label)]:ET.SubElement(it,k).text=v
     ET.ElementTree(rss).write(out/(slug+'.xml'),encoding='utf-8',xml_declaration=True)
     ET.parse(out/(slug+'.xml'))
 css='body{background:#f6f5f0;color:#142f42;margin:0 auto;padding:25px 5%;max-width:1060px;font:17px/1.65 system-ui}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}header{border-top:6px solid #17394d;border-bottom:1px solid #9fadaf;padding:18px 0}header a{font-weight:bold}h1{font-size:clamp(30px,5vw,55px);margin:18px 0 0}nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{padding:4px 11px;border:1px solid #bdc8c8;border-radius:4px;font-size:14px}nav a.on{background:#16374a;color:white}article{padding:16px 0;border-bottom:1px solid #ccd3d2}article>a{display:block;font-weight:650;font-size:20px}small,time{color:#426571;font-size:14px}time{color:#ae4727;font-weight:700}input{box-sizing:border-box;border:1px solid #9eaaae;padding:12px;width:100%;font:inherit;background:white}footer{margin:32px 0}'
@@ -64,3 +64,16 @@ for slug,label,items in links:
     page+='<footer>新聞內容及更新以原文為準。時間均為台灣時間。</footer></main><script>document.querySelector("input").oninput=e=>document.querySelectorAll("article").forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(e.target.value.toLowerCase()))</script></html>'
     save(slug+'.html',page)
 print('Published dataset:',len(allnews),'categories:',len(groups),'unmatched:',len(rows)-len(allnews))
+
+# Public syndication feeds. Posting credentials stay with the subscriber.
+for platform in ('threads','x','telegram','bluesky','mastodon'):
+    batch=[]
+    for item in allnews[:60]:
+        url=item['url']+'?'+parse.urlencode(dict(utm_source=platform,utm_medium='social',utm_campaign='havefun_news'))
+        tag=re.sub(r'[^\w]','',item['categories'][0])[:14]
+        title=item['title'].strip().replace('\n',' ')
+        text={'threads':title+'\n\n#'+tag+' #趣事頭條新聞','x':title[:89]+' #'+tag,'telegram':'【'+tag+'】\n'+title,'bluesky':title[:125]+' #'+tag,'mastodon':'#'+tag+' ｜ '+title}[platform]
+        batch.append(dict(id=item['url'],title=text,url=url,date=item['date'],categories=item['categories']))
+    data(platform+'.json',batch)
+    feed(batch,platform,'趣事頭條 '+platform)
+    assert len({a['id'] for a in batch})==len(batch)
