@@ -24,7 +24,7 @@ for r in load(p/'news.json'):
     if k not in rows or rows[k]['title']!=r['title']: rows[k]=r
     else: rows[k].update(r)
 assert rows and old<=rows.keys()
-need=[k for k,r in rows.items() if not r.get('summary') or r.get('method')!='generated']
+need=[k for k,r in rows.items() if not r.get('summary') or r.get('method') not in ('generated','editorial')]
 need.sort(key=lambda k:(bool(rows[k].get("summary")),rows[k].get("attempts",0)))
 start=time.monotonic()
 for i in range(0,min(len(need),900),40):
@@ -38,6 +38,9 @@ for i in range(0,min(len(need),900),40):
         k=str(post['id'])
         if k not in batch:continue
         r=rows[k];body=clean(post['content']['rendered']);lead=clean(post['excerpt']['rendered'])
+        if 40<=len(lead)<=150 and body and lead[:32] not in body and not lead.endswith(('…','[…]','...')):
+            r.update(summary=lead,method='editorial')
+            continue
         source[k]=lead+' '+body[:350]
         parts=re.findall(r'[^。！？]{15,135}[。！？]',body)
         grams=lambda s:set(zip(s,s[1:]))
@@ -45,6 +48,7 @@ for i in range(0,min(len(need),900),40):
         if lead or extra:r.update(summary=lead+extra,method='extractive')
     time.sleep(.4)
 # Reuse archived material without asking the CMS for old posts again.
+need=[k for k in need if rows[k].get('method')!='editorial']
 if need and __file__ != '<stdin>':
     import subprocess,sys,tempfile
     try:
@@ -86,7 +90,7 @@ for d,rs in days.items():
         body+=f'<h2 id="c{n}">{e(c)} · {cats[c]}</h2>'
         for r in rs:
             if c not in r['categories']:continue
-            label={'generated':'重寫摘要','extractive':'原文摘錄'}.get(r.get('method'),'待補摘要')
+            label={'editorial':'主站摘要','generated':'重寫摘要','extractive':'原文摘錄'}.get(r.get('method'),'待補摘要')
             body+=f'<article><small>{e(r["date"])} · {label}</small><h2><a href="{e(r["url"])}">{e(r["title"])}</a></h2>{e(r.get("summary",""))}</article>'
     page(d+'.html',d+' 新聞摘要',body)
 save(a/'catalog.json',catalog);page('index.html','新聞知識庫',f'共 {len(rows)} 篇 · 台灣時間'+''.join(links))
