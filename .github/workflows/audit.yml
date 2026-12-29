@@ -1,0 +1,37 @@
+name: Havefun news audit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['audit.py', '.github/workflows/audit.yml']
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: read
+concurrency: havefun-audit
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: output/checks.json
+          key: checks-${{ github.run_id }}
+          restore-keys: checks-
+      - run: python3 audit.py
+      - run: cat output/status.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: news-audit
+          path: output/
+          retention-days: 3
+      - run: |
+          python3 - <<'PY'
+          import json
+          r=json.load(open('output/status.json'))
+          if r['invalid'] or r['over_limit'] or not all(r['llms'].values()):raise SystemExit('Check sitemap and llms files')
+          if r['errors']:print('::warning::Check article metadata in news-audit')
+          PY
