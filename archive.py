@@ -102,3 +102,24 @@ for f in sorted(p.rglob('*.html')):
 ET.ElementTree(xml).write(p/'sitemap.xml',encoding='utf-8',xml_declaration=True)
 assert len(ET.parse(p/'sitemap.xml').getroot())>=len(days)+2
 print('Total',len(rows),'existing',len(old),'days',len(days),'sitemap',len(xml),collections.Counter(r.get('method') for r in rows.values()))
+
+# Markdown views reuse only the validated archive. No extra requests.
+def md_clean(value):
+    return e(clean(str(value)),quote=False).replace('[','［').replace(']','］').replace('*','＊')
+index=['# 趣事頭條新聞｜每日摘要','> 台灣時間。摘要供導讀，更新以原文為準。','- [主站問答與延伸閱讀](https://havefun.buzz/news-answers/index.txt)','## 每日新聞']
+for day,items in days.items():
+    lines=['# '+day+' 趣事頭條新聞','']
+    for item in items:
+        url=item['url']
+        if not re.fullmatch(r'https://havefun\.buzz/archives/\d+/?',url):continue
+        lines.extend(['## ['+md_clean(item['title'])+']('+url+')',md_clean('、'.join(item['categories']))+' · '+md_clean(item['date']),''])
+        if item.get('summary'):
+            lines.extend(['**這則報導的重點是什麼？**',md_clean(item['summary']),''])
+    (a/(day+'.md')).write_text('\n'.join(lines))
+    index.append(f'- [{day}（{len(items)} 篇）]({base}archive/{day}.md)')
+    daily=a/(day+'.html')
+    daily.write_text(daily.read_text().replace('</h1>',f'</h1><a href="{day}.md">Markdown 摘要</a>',1))
+(p/'llms.txt').write_text('\n'.join(index)+'\n')
+(p/'llms-full.txt').write_text('\n\n'.join((a/(day+'.md')).read_text() for day in sorted(days,reverse=True)[:2]))
+front=p/'index.html'
+if 'href="llms.txt"' not in front.read_text():front.write_text(front.read_text().replace('<main>','<main><a href="llms.txt">每日摘要索引</a> · ',1))
